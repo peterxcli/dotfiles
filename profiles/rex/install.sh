@@ -40,12 +40,22 @@ if is_mac; then
   open -a Rex
   where="in a Rex terminal"
 else
+  # Without sudo, rex lands in ~/.local/bin.
+  PATH="$HOME/.local/bin:$PATH"
   if ! has rex; then
-    log "installing Rex from Superlogical's package repo (asks for sudo)"
-    run_remote sh https://pkgs.superlogical.com/rex/install.sh
+    if can_sudo; then
+      log "installing Rex from Superlogical's package repo"
+      run_remote sh https://pkgs.superlogical.com/rex/install.sh
+    else
+      log "installing Rex into ~/.local/bin, since you have no sudo here"
+      run_remote sh https://pkgs.superlogical.com/rex/install.sh --user
+    fi
   fi
   # Start the server at boot and keep it running. Runs as you, not as root.
-  rex server install
+  # This needs systemd for your account, which some shared servers turn off.
+  if ! rex server install; then
+    warn "could not set the Rex server up to start at boot. Start it by hand: rex server start"
+  fi
   where="here"
 fi
 

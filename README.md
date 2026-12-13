@@ -126,7 +126,9 @@ Homebrew cannot be installed. The `default` profile still works there:
 - If the login shell cannot be changed, the script adds a few lines to
   `~/.bashrc` that start zsh from bash. Remove them to go back to bash.
 
-The other profiles need Homebrew or sudo, and stop with a message.
+The `rex` profile works too, and puts `rex` in `~/.local/bin`. The `ai` profile
+needs Homebrew and stops with a message. So does `sdkman`, unless the machine
+already has `zip` and `unzip`.
 
 To skip Homebrew on a machine where you do have sudo:
 
