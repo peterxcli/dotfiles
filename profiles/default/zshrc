@@ -25,13 +25,18 @@ ZIM_HOME=$HOME/.zim
 ZIM_CONFIG_FILE=$DOTFILES/profiles/default/zimrc
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets)
-if [[ -r $HOMEBREW_PREFIX/opt/zimfw/share/zimfw.zsh ]]; then
-  # Download missing modules, and rebuild init.zsh when zimrc changes.
-  if [[ ! $ZIM_HOME/init.zsh -nt $ZIM_CONFIG_FILE ]]; then
-    source $HOMEBREW_PREFIX/opt/zimfw/share/zimfw.zsh init
+# zimfw comes from Homebrew, or sits in ~/.zim on a machine without it.
+for _zimfw in $HOMEBREW_PREFIX/opt/zimfw/share/zimfw.zsh $ZIM_HOME/zimfw.zsh; do
+  if [[ -r $_zimfw ]]; then
+    # Download missing modules, and rebuild init.zsh when zimrc changes.
+    if [[ ! $ZIM_HOME/init.zsh -nt $ZIM_CONFIG_FILE ]]; then
+      source $_zimfw init
+    fi
+    source $ZIM_HOME/init.zsh
+    break
   fi
-  source $ZIM_HOME/init.zsh
-fi
+done
+unset _zimfw
 
 # zoxide. `cd` goes through `z`, so every directory you visit is recorded.
 if (( $+commands[zoxide] )); then

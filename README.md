@@ -82,6 +82,7 @@ Helpers from `lib.sh`:
 |---|---|
 | `brew_install a b` | Installs the formulae that are missing |
 | `brew_cask a b` | The same, for casks |
+| `have_brew` | False on a machine without Homebrew (see [Without sudo](#without-sudo)) |
 | `has cmd` | True when `cmd` is on `PATH` |
 | `is_mac`, `is_linux` | Which system this is |
 | `run_remote sh URL` | Downloads a vendor's install script over HTTPS, then runs it |
@@ -109,9 +110,28 @@ the internet. Each one comes from the vendor, over HTTPS:
 | When | From |
 |---|---|
 | Homebrew is missing | `raw.githubusercontent.com/Homebrew/install` |
+| No sudo on Linux | `zimfw.zsh` from `github.com/zimfw/zimfw`, the zoxide installer from `raw.githubusercontent.com/ajeetdsouza/zoxide`, and fzf from `github.com/junegunn/fzf` |
 | `sdkman` profile | `get.sdkman.io` |
 | `rex` profile, Linux | `pkgs.superlogical.com/rex/install.sh` |
 | `rex` profile, macOS | The Rex app from `blob.superlogical.com`. It is installed only if it passes the macOS Gatekeeper check. |
+
+## Without sudo
+
+On a Linux machine where you cannot run `sudo`, such as a shared server,
+Homebrew cannot be installed. The `default` profile still works there:
+
+- zimfw goes to `~/.zim`, and zoxide and fzf go to `~/.local/bin`.
+- The machine must already have zsh.
+- If the login shell cannot be changed, the script adds a few lines to
+  `~/.bashrc` that start zsh from bash. Remove them to go back to bash.
+
+The other profiles need Homebrew or sudo, and stop with a message.
+
+To skip Homebrew on a machine where you do have sudo:
+
+```sh
+DOTFILES_NO_BREW=1 ~/.dotfiles/install.sh
+```
 
 ## Linux notes
 

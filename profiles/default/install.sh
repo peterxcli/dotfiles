@@ -14,12 +14,70 @@ set_login_shell() {
   case "$(login_shell)" in
     */zsh) return 0 ;;
   esac
-  log "making zsh the login shell (asks for sudo)"
-  if ! grep -qxF "$zsh_path" /etc/shells; then
-    echo "$zsh_path" | sudo tee -a /etc/shells >/dev/null
+  if can_sudo; then
+    log "making zsh the login shell"
+    if ! grep -qxF "$zsh_path" /etc/shells; then
+      echo "$zsh_path" | sudo tee -a /etc/shells >/dev/null
+    fi
+    if sudo chsh -s "$zsh_path" "$(id -un)"; then
+      return 0
+    fi
+  # Without sudo, chsh only works for a shell in /etc/shells and an account in
+  # /etc/passwd. Accounts on shared servers often come from LDAP instead.
+  elif grep -qxF "$zsh_path" /etc/shells &&
+    { is_mac || grep -q "^$(id -un):" /etc/passwd; }; then
+    log "making zsh the login shell (asks for your password)"
+    if chsh -s "$zsh_path"; then
+      return 0
+    fi
   fi
-  if ! sudo chsh -s "$zsh_path" "$(id -un)"; then
-    warn "could not change the login shell. Run this yourself: chsh -s $zsh_path"
+  start_zsh_from_bash "$zsh_path"
+}
+
+# When the login shell cannot be changed, bash stays the login shell and hands
+# over to zsh as soon as it starts. Type `bash` inside zsh to get bash back.
+start_zsh_from_bash() {
+  local zsh_path=$1 rc="$HOME/.bashrc"
+  if grep -qsF 'DOTFILES_IN_ZSH' "$rc"; then
+    return 0
+  fi
+  warn "could not change the login shell, so ~/.bashrc now starts zsh for you"
+  cat >>"$rc" <<EOF
+
+# Added by dotfiles: the login shell cannot be changed on this machine, so
+# start zsh from bash. Remove this block to go back to bash.
+if [[ \$- == *i* && -z \${DOTFILES_IN_ZSH:-} && -x $zsh_path ]]; then
+  export DOTFILES_IN_ZSH=1 SHELL=$zsh_path
+  exec $zsh_path -l
+fi
+EOF
+}
+
+# Without Homebrew, put the same three tools in your home directory:
+# ~/.zim/zimfw.zsh, and zoxide and fzf in ~/.local/bin.
+install_tools_in_home() {
+  mkdir -p "$HOME/.local/bin" "$HOME/.zim"
+  PATH="$HOME/.local/bin:$PATH"
+
+  if [ ! -s "$HOME/.zim/zimfw.zsh" ]; then
+    log "downloading zimfw"
+    fetch https://github.com/zimfw/zimfw/releases/latest/download/zimfw.zsh \
+      -o "$HOME/.zim/zimfw.zsh"
+  fi
+
+  if ! has zoxide; then
+    log "installing zoxide"
+    run_remote sh https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh
+  fi
+
+  # The shell config needs `fzf --zsh`, which older system packages lack.
+  if ! fzf --zsh >/dev/null 2>&1; then
+    log "installing fzf"
+    if [ ! -d "$HOME/.fzf" ]; then
+      git clone --quiet --depth 1 https://github.com/junegunn/fzf.git "$HOME/.fzf"
+    fi
+    "$HOME/.fzf/install" --bin
+    ln -sf "$HOME/.fzf/bin/fzf" "$HOME/.local/bin/fzf"
   fi
 }
 
@@ -55,11 +113,18 @@ for candidate in /bin/zsh /usr/bin/zsh; do
   fi
 done
 if [ -z "$zsh_path" ]; then
+  if ! have_brew; then
+    die "this machine has no zsh, and without sudo I cannot install one. Ask an admin for zsh."
+  fi
   brew_install zsh
   zsh_path="$(brew --prefix)/bin/zsh"
 fi
 
-brew_install zimfw zoxide fzf
+if have_brew; then
+  brew_install zimfw zoxide fzf
+else
+  install_tools_in_home
+fi
 set_login_shell "$zsh_path"
 install_zshrc
 

@@ -46,9 +46,40 @@ load_brew() {
   return 1
 }
 
+# True when this user can run sudo. Asks for the password at most once, and
+# remembers the answer for the rest of the run.
+can_sudo() {
+  if [ -z "${CAN_SUDO:-}" ]; then
+    if has sudo && { sudo -n true 2>/dev/null || sudo -v; }; then
+      CAN_SUDO=yes
+    else
+      CAN_SUDO=no
+    fi
+    export CAN_SUDO
+  fi
+  [ "$CAN_SUDO" = yes ]
+}
+
+# True when this run installs through Homebrew. False on a Linux machine
+# where you have no sudo (a shared server, say), or with DOTFILES_NO_BREW=1.
+# There, profiles install into your home directory, or stop with a message.
+have_brew() { [ "${USE_BREW:-yes}" = yes ]; }
+
 # Install Homebrew when it is missing.
 ensure_brew() {
+  export USE_BREW=yes
+  if [ -n "${DOTFILES_NO_BREW:-}" ]; then
+    USE_BREW=no
+    log "DOTFILES_NO_BREW is set, so installing into your home directory"
+    return 0
+  fi
   if load_brew; then
+    return 0
+  fi
+  # Homebrew on Linux lives in /home/linuxbrew, which only sudo can create.
+  if is_linux && ! can_sudo; then
+    USE_BREW=no
+    warn "you have no sudo here, so Homebrew cannot be installed. Installing into your home directory instead."
     return 0
   fi
   log "installing Homebrew"
@@ -93,6 +124,9 @@ brew_cask() { _brew_each --cask "$@"; }
 _brew_each() {
   local kind=$1 pkg
   shift
+  if ! have_brew; then
+    die "$* comes from Homebrew, which this machine does not have. Ask an admin to install it, or install it yourself under ~/.local."
+  fi
   for pkg in "$@"; do
     if brew list "$kind" "$pkg" >/dev/null 2>&1; then
       continue
