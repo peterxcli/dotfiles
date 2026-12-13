@@ -104,20 +104,27 @@ EOF
   log "wrote $rc"
 }
 
-# Use the system zsh when there is one. Otherwise get it from brew.
+# Use the system zsh when there is one. Otherwise get it from brew, or without
+# brew, a prebuilt zsh that needs nothing from the system, in ~/.local.
 zsh_path=""
-for candidate in /bin/zsh /usr/bin/zsh; do
+for candidate in /bin/zsh /usr/bin/zsh "$HOME/.local/bin/zsh"; do
   if [ -x "$candidate" ]; then
     zsh_path=$candidate
     break
   fi
 done
 if [ -z "$zsh_path" ]; then
-  if ! have_brew; then
-    die "this machine has no zsh, and without sudo I cannot install one. Ask an admin for zsh."
+  if have_brew; then
+    brew_install zsh
+    zsh_path="$(brew --prefix)/bin/zsh"
+  else
+    log "installing zsh into ~/.local"
+    # -e no: leave /etc/shells alone, since that needs sudo.
+    run_remote sh https://raw.githubusercontent.com/romkatv/zsh-bin/master/install \
+      -q -d "$HOME/.local" -e no
+    zsh_path="$HOME/.local/bin/zsh"
+    [ -x "$zsh_path" ] || die "the zsh install finished, but $zsh_path is missing"
   fi
-  brew_install zsh
-  zsh_path="$(brew --prefix)/bin/zsh"
 fi
 
 if have_brew; then

@@ -110,7 +110,7 @@ the internet. Each one comes from the vendor, over HTTPS:
 | When | From |
 |---|---|
 | Homebrew is missing | `raw.githubusercontent.com/Homebrew/install` |
-| No sudo on Linux | `zimfw.zsh` from `github.com/zimfw/zimfw`, the zoxide installer from `raw.githubusercontent.com/ajeetdsouza/zoxide`, and fzf from `github.com/junegunn/fzf` |
+| No sudo on Linux | zsh from `github.com/romkatv/zsh-bin` when the machine has none, `zimfw.zsh` from `github.com/zimfw/zimfw`, the zoxide installer from `raw.githubusercontent.com/ajeetdsouza/zoxide`, and fzf from `github.com/junegunn/fzf` |
 | `sdkman` profile | `get.sdkman.io` |
 | `rex` profile, Linux | `pkgs.superlogical.com/rex/install.sh` |
 | `rex` profile, macOS | The Rex app from `blob.superlogical.com`. It is installed only if it passes the macOS Gatekeeper check. |
@@ -121,7 +121,8 @@ On a Linux machine where you cannot run `sudo`, such as a shared server,
 Homebrew cannot be installed. The `default` profile still works there:
 
 - zimfw goes to `~/.zim`, and zoxide and fzf go to `~/.local/bin`.
-- The machine must already have zsh.
+- If the machine has no zsh, a prebuilt one from
+  [zsh-bin](https://github.com/romkatv/zsh-bin) goes to `~/.local`.
 - If the login shell cannot be changed, the script adds a few lines to
   `~/.bashrc` that start zsh from bash. Remove them to go back to bash.
 
