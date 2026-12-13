@@ -11,6 +11,17 @@ if [[ -z $HOMEBREW_PREFIX ]]; then
   unset _brew
 fi
 
+# Some servers export FPATH for ksh (Lmod does this). zsh then starts with
+# that instead of its own function directories, and autoload breaks. Ask a
+# clean zsh where its functions are, and put them back.
+() {
+  local -a found=($^fpath/is-at-least(N))
+  (( $#found )) && return
+  local zsh=/proc/$$/exe
+  [[ -x $zsh ]] || zsh=$commands[zsh]
+  [[ -x $zsh ]] && fpath+=(${(f)"$(unset FPATH; $zsh -fc 'print -l $fpath')"})
+}
+
 # Tools that come with their own installer usually land here.
 typeset -U path
 path=($HOME/.local/bin $path)
