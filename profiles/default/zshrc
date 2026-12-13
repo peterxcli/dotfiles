@@ -1,0 +1,46 @@
+# Default profile: Homebrew, Zim (with autosuggestions), zoxide, fzf.
+
+# Homebrew lives in a different place on Apple Silicon, Intel Macs and Linux.
+if [[ -z $HOMEBREW_PREFIX ]]; then
+  for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+    if [[ -x $_brew ]]; then
+      eval "$($_brew shellenv)"
+      break
+    fi
+  done
+  unset _brew
+fi
+
+# Tools that come with their own installer usually land here.
+typeset -U path
+path=($HOME/.local/bin $path)
+
+# Shell basics.
+setopt HIST_IGNORE_ALL_DUPS   # keep one copy of a repeated command in history
+bindkey -e                    # emacs keys
+WORDCHARS=${WORDCHARS//[\/]}  # Ctrl-W stops at each "/" in a path
+
+# Zim. The module list is in the zimrc file next to this one.
+ZIM_HOME=$HOME/.zim
+ZIM_CONFIG_FILE=$DOTFILES/profiles/default/zimrc
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
+ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets)
+if [[ -r $HOMEBREW_PREFIX/opt/zimfw/share/zimfw.zsh ]]; then
+  # Download missing modules, and rebuild init.zsh when zimrc changes.
+  if [[ ! $ZIM_HOME/init.zsh -nt $ZIM_CONFIG_FILE ]]; then
+    source $HOMEBREW_PREFIX/opt/zimfw/share/zimfw.zsh init
+  fi
+  source $ZIM_HOME/init.zsh
+fi
+
+# zoxide. `cd` goes through `z`, so every directory you visit is recorded.
+if (( $+commands[zoxide] )); then
+  eval "$(zoxide init zsh)"
+  alias cd=z
+fi
+
+# fzf: Ctrl-R for history, Ctrl-T for files, Alt-C to jump, ** then Tab.
+# Skipped when zsh runs without a terminal, where key bindings cannot work.
+if (( $+commands[fzf] )) && [[ -n $TTY ]]; then
+  source <(fzf --zsh)
+fi

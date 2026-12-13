@@ -1,0 +1,24 @@
+# Zim modules. zsh does not read this file at startup; zimfw reads it to build
+# ~/.zim/init.zsh. After a change, open a new terminal or run `zimfw build`.
+
+# Basics
+zmodule environment   # sane zsh options
+zmodule git           # git aliases and functions
+zmodule input         # correct key bindings
+zmodule termtitle     # terminal title
+zmodule utility       # colour for ls, grep and less
+
+# Prompt
+zmodule duration-info
+zmodule git-info
+zmodule prompt-pwd
+zmodule asciiship
+
+# Completion. `completion` must come after every module that adds completions.
+zmodule zsh-users/zsh-completions --fpath src
+zmodule completion
+
+# These three must come last, in this order.
+zmodule zsh-users/zsh-syntax-highlighting
+zmodule zsh-users/zsh-history-substring-search
+zmodule zsh-users/zsh-autosuggestions

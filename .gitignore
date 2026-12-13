@@ -1,0 +1,14 @@
+# This repo is public. Keep machine-specific files and secrets out of it.
+*.local
+.env
+.env.*
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+*credentials*
+*token*
+hosts.yml
+.netrc
+.DS_Store

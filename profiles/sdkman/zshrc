@@ -1,0 +1,5 @@
+# SDKMAN. Does nothing on a machine without it.
+if [[ -s $HOME/.sdkman/bin/sdkman-init.sh ]]; then
+  export SDKMAN_DIR=$HOME/.sdkman
+  source $SDKMAN_DIR/bin/sdkman-init.sh
+fi
