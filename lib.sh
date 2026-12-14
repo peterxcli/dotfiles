@@ -33,19 +33,53 @@ run_remote() {
 
 # mise installs tools into your home directory. It works the same on macOS
 # and Linux, and never needs sudo.
+
+# The oldest mise that can install every tool these profiles ask for. Older
+# ones take some of the AI tools from npm, which needs Node on the machine.
+MISE_MIN_VERSION=2026.8.0
+
+# version_at_least <have> <want>
+# Compares dotted version numbers: version_at_least 2026.12.7 2026.8.0
+version_at_least() {
+  local IFS=. i
+  local have=($1) want=($2)
+  for i in 0 1 2; do
+    if [ "${have[$i]:-0}" -gt "${want[$i]:-0}" ]; then return 0; fi
+    if [ "${have[$i]:-0}" -lt "${want[$i]:-0}" ]; then return 1; fi
+  done
+  return 0
+}
+
+# True when the mise on PATH is new enough.
+mise_is_current() {
+  local version
+  has mise || return 1
+  # Prints something like "2026.12.7 linux-x64 (2026-12-10)".
+  version="$(mise --version 2>/dev/null)" || return 1
+  version_at_least "${version%%[!0-9.]*}" "$MISE_MIN_VERSION"
+}
+
 ensure_mise() {
   local shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
   # mise itself lives in ~/.local/bin. Tools it installed are found through
   # its shims folder.
   export PATH="$shims:$HOME/.local/bin:$PATH"
   export MISE_YES=1
-  if has mise; then
+  if mise_is_current; then
     return 0
   fi
-  log "installing mise"
+  if has mise; then
+    # For example a system-wide mise that only an admin can update. The new
+    # one goes in ~/.local/bin, which comes first on PATH.
+    log "the mise on this machine is older than $MISE_MIN_VERSION, so installing a newer one in ~/.local/bin"
+  else
+    log "installing mise"
+  fi
   MISE_INSTALL_HELP=0 run_remote sh https://mise.run
-  if ! has mise; then
-    die "mise finished installing, but ~/.local/bin/mise is missing"
+  # Forget where bash found the old mise.
+  hash -r
+  if ! mise_is_current; then
+    die "mise finished installing, but ~/.local/bin/mise is missing or still too old"
   fi
 }
 

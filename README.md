@@ -66,6 +66,10 @@ machine and is not part of this repo.
 A tool that is already on a machine is left as it is, whoever installed it. So
 a Claude Code from its own installer is not replaced by a second copy.
 
+The same goes for mise itself, with one exception. A mise older than 2026.8
+cannot install the AI tools, so a newer copy goes in `~/.local/bin` and is used
+first. The old one stays where it is.
+
 ## How it fits together
 
 ```
