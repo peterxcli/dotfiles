@@ -53,32 +53,16 @@ fi
 EOF
 }
 
-# Without Homebrew, put the same three tools in your home directory:
-# ~/.zim/zimfw.zsh, and zoxide and fzf in ~/.local/bin.
-install_tools_in_home() {
-  mkdir -p "$HOME/.local/bin" "$HOME/.zim"
-  PATH="$HOME/.local/bin:$PATH"
-
-  if [ ! -s "$HOME/.zim/zimfw.zsh" ]; then
-    log "downloading zimfw"
-    fetch https://github.com/zimfw/zimfw/releases/latest/download/zimfw.zsh \
-      -o "$HOME/.zim/zimfw.zsh"
-  fi
-
-  if ! has zoxide; then
-    log "installing zoxide"
-    run_remote sh https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh
-  fi
-
-  # The shell config needs `fzf --zsh`, which older system packages lack.
-  if ! fzf --zsh >/dev/null 2>&1; then
-    log "installing fzf"
-    if [ ! -d "$HOME/.fzf" ]; then
-      git clone --quiet --depth 1 https://github.com/junegunn/fzf.git "$HOME/.fzf"
+# The system's zsh, or the prebuilt one an earlier run put in ~/.local.
+find_zsh() {
+  local candidate
+  for candidate in /bin/zsh /usr/bin/zsh "$HOME/.local/bin/zsh"; do
+    if [ -x "$candidate" ]; then
+      echo "$candidate"
+      return 0
     fi
-    "$HOME/.fzf/install" --bin
-    ln -sf "$HOME/.fzf/bin/fzf" "$HOME/.local/bin/fzf"
-  fi
+  done
+  return 1
 }
 
 # ~/.zshrc stays a normal file on this machine, with one line that loads this
@@ -104,34 +88,39 @@ EOF
   log "wrote $rc"
 }
 
-# Use the system zsh when there is one. Otherwise get it from brew, or without
-# brew, a prebuilt zsh that needs nothing from the system, in ~/.local.
-zsh_path=""
-for candidate in /bin/zsh /usr/bin/zsh "$HOME/.local/bin/zsh"; do
-  if [ -x "$candidate" ]; then
-    zsh_path=$candidate
-    break
-  fi
-done
+# zsh is the one thing mise does not have. Use the system's when there is one.
+# Otherwise, with sudo, take it from the system package manager. Without sudo,
+# take a prebuilt zsh that needs nothing from the system, in ~/.local.
+zsh_path="$(find_zsh)" || true
+if [ -z "$zsh_path" ] && can_sudo; then
+  log "installing zsh with the system package manager"
+  sys_install zsh || true
+  zsh_path="$(find_zsh)" || true
+fi
 if [ -z "$zsh_path" ]; then
-  if have_brew; then
-    brew_install zsh
-    zsh_path="$(brew --prefix)/bin/zsh"
-  else
-    log "installing zsh into ~/.local"
-    # -e no: leave /etc/shells alone, since that needs sudo.
-    run_remote sh https://raw.githubusercontent.com/romkatv/zsh-bin/master/install \
-      -q -d "$HOME/.local" -e no
-    zsh_path="$HOME/.local/bin/zsh"
-    [ -x "$zsh_path" ] || die "the zsh install finished, but $zsh_path is missing"
-  fi
+  log "installing zsh into ~/.local"
+  # -e no: leave /etc/shells alone, since that needs sudo.
+  run_remote sh https://raw.githubusercontent.com/romkatv/zsh-bin/master/install \
+    -q -d "$HOME/.local" -e no
+  zsh_path="$HOME/.local/bin/zsh"
+  [ -x "$zsh_path" ] || die "the zsh install finished, but $zsh_path is missing"
 fi
 
-if have_brew; then
-  brew_install zimfw zoxide fzf
-else
-  install_tools_in_home
+# zimfw is a single zsh script. It lives in ~/.zim.
+if [ ! -s "$HOME/.zim/zimfw.zsh" ]; then
+  log "downloading zimfw"
+  mkdir -p "$HOME/.zim"
+  fetch https://github.com/zimfw/zimfw/releases/latest/download/zimfw.zsh \
+    -o "$HOME/.zim/zimfw.zsh"
 fi
+
+mise_tool zoxide
+# The shell config needs `fzf --zsh`, which older system packages lack.
+if ! fzf --zsh >/dev/null 2>&1; then
+  log "installing fzf with mise"
+  mise use --global fzf
+fi
+
 set_login_shell "$zsh_path"
 install_zshrc
 

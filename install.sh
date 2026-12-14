@@ -38,7 +38,7 @@ for profile in "$@"; do
   fi
 done
 
-ensure_brew
+ensure_mise
 
 for profile in "$@"; do
   log "profile: $profile"

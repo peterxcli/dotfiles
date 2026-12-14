@@ -1,12 +1,10 @@
 # desc: AI coding CLIs: Claude Code, Antigravity (agy) and Codex, in auto mode
 
-# Count a tool as installed even when it came from its own installer, which
-# puts it in ~/.local/bin.
-PATH="$HOME/.local/bin:$PATH"
-
-if ! has claude; then brew_cask claude-code; fi
-if ! has agy; then brew_cask antigravity-cli; fi
-if ! has codex; then brew_cask codex; fi
+# A tool that is already here stays as it is, whoever installed it. So a
+# Claude Code from its own installer is not replaced by a second copy.
+mise_tool claude
+mise_tool agy antigravity-cli
+mise_tool codex
 
 # ------------------------------------------------- default permission mode
 #
@@ -79,7 +77,7 @@ codex_auto_review() {
   log "set Codex to \"Approve for me\" in $file"
 }
 
-if ! has jq; then brew_install jq; fi
+mise_tool jq
 json_default "$HOME/.claude/settings.json" .permissions.defaultMode '"auto"'
 json_default "$HOME/.gemini/antigravity-cli/settings.json" .agentMode '"auto"'
 codex_auto_review "$HOME/.codex/config.toml"

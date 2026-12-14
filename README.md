@@ -3,7 +3,8 @@
 A small setup script for a new Mac or Linux machine.
 
 It installs things in **profiles**, so each machine only gets what it needs.
-Almost everything comes from [Homebrew](https://brew.sh), on Linux too.
+Tools come from [mise](https://mise.jdx.dev), which installs into your home
+directory and never needs `sudo`.
 
 ## Quick start
 
@@ -49,6 +50,22 @@ A mode you already picked on a machine is left alone. To approve by hand again,
 change the value in the file: `"default"` for Claude Code, `""` for Antigravity,
 `"user"` for Codex.
 
+## Tools come from mise
+
+The first run installs mise into `~/.local/bin`. After that it is yours to use:
+
+```sh
+mise use -g ripgrep     # add a tool on this machine
+mise upgrade            # update the tools
+mise ls                 # see what is installed
+```
+
+mise keeps its list in `~/.config/mise/config.toml`. That file stays on the
+machine and is not part of this repo.
+
+A tool that is already on a machine is left as it is, whoever installed it. So
+a Claude Code from its own installer is not replaced by a second copy.
+
 ## How it fits together
 
 ```
@@ -78,7 +95,8 @@ show up in git.
 
    ```bash
    # desc: Node.js and pnpm
-   brew_install node pnpm
+   mise_tool node
+   mise_tool pnpm
    ```
 
 3. If the profile needs shell config, add `profiles/node/zshrc`.
@@ -96,9 +114,9 @@ Helpers from `lib.sh`:
 
 | Helper | What it does |
 |---|---|
-| `brew_install a b` | Installs the formulae that are missing |
-| `brew_cask a b` | The same, for casks |
-| `have_brew` | False on a machine without Homebrew (see [Without sudo](#without-sudo)) |
+| `mise_tool cmd [tool]` | Installs a tool with mise, unless `cmd` is already on the machine. Give the tool name when it differs: `mise_tool agy antigravity-cli` |
+| `sys_install pkg` | Installs with `apt`, `dnf` or `pacman`, for the few things mise does not have. Linux only, needs sudo |
+| `can_sudo` | True when you can run `sudo` on this machine |
 | `has cmd` | True when `cmd` is on `PATH` |
 | `is_mac`, `is_linux` | Which system this is |
 | `run_remote sh URL` | Downloads a vendor's install script over HTTPS, then runs it |
@@ -120,43 +138,44 @@ Claude, GitHub) are done by hand after the install.
 
 ## What it downloads and runs
 
-Apart from Homebrew packages, these are the only scripts and apps fetched from
-the internet. Each one comes from the vendor, over HTTPS:
+mise downloads each tool from that tool's own release page. Apart from those,
+these are the only scripts and apps fetched from the internet. Each one comes
+from the vendor, over HTTPS:
 
 | When | From |
 |---|---|
-| Homebrew is missing | `raw.githubusercontent.com/Homebrew/install` |
-| No sudo on Linux | zsh from `github.com/romkatv/zsh-bin` when the machine has none, `zimfw.zsh` from `github.com/zimfw/zimfw`, the zoxide installer from `raw.githubusercontent.com/ajeetdsouza/zoxide`, and fzf from `github.com/junegunn/fzf` |
+| mise is missing | The mise installer from `mise.run`. It checks the download against a checksum. |
+| `default` profile | `zimfw.zsh` from `github.com/zimfw/zimfw` |
+| `default` profile, Linux with no zsh and no sudo | zsh from `github.com/romkatv/zsh-bin` |
 | `sdkman` profile | `get.sdkman.io` |
 | `rex` profile, Linux | `pkgs.superlogical.com/rex/install.sh` |
 | `rex` profile, macOS | The Rex app from `blob.superlogical.com`. It is installed only if it passes the macOS Gatekeeper check. |
 
-## Without sudo
+## Linux, with or without sudo
 
-On a Linux machine where you cannot run `sudo`, such as a shared server,
-Homebrew cannot be installed. The `default` profile still works there:
+Tools install the same way everywhere, so a shared server where you cannot run
+`sudo` works like any other machine. zsh is the one thing mise does not have:
 
-- zimfw goes to `~/.zim`, and zoxide and fzf go to `~/.local/bin`.
-- If the machine has no zsh, a prebuilt one from
+- If the machine has zsh, the script uses it.
+- If not, and you have sudo, zsh comes from `apt`, `dnf` or `pacman`.
+- If not, and you have no sudo, a prebuilt zsh from
   [zsh-bin](https://github.com/romkatv/zsh-bin) goes to `~/.local`.
 - If the login shell cannot be changed, the script adds a few lines to
   `~/.bashrc` that start zsh from bash. Remove them to go back to bash.
 
-The `rex` profile works too, and puts `rex` in `~/.local/bin`. The `ai` profile
-needs Homebrew and stops with a message. So does `sdkman`, unless the machine
-already has `zip` and `unzip`.
+Other notes:
 
-To skip Homebrew on a machine where you do have sudo:
+- The `sdkman` profile needs `zip` and `unzip`. Without sudo, it stops with a
+  message when they are missing.
+- Rex on Linux is the server only. Without sudo, `rex` goes to `~/.local/bin`.
+- mise asks GitHub for release versions. On a shared server that can hit
+  GitHub's rate limit. If it does, set `GITHUB_TOKEN` and run again.
 
-```sh
-DOTFILES_NO_BREW=1 ~/.dotfiles/install.sh
-```
+## Coming from the Homebrew version
 
-## Linux notes
+Earlier versions of this repo installed tools with Homebrew. A machine set up
+that way keeps working after a `git pull`: Homebrew stays on `PATH`, and the
+tools it installed are still used.
 
-- Homebrew needs a compiler, git and curl before it can install. The script
-  gets those with `apt`, `dnf` or `pacman`, and asks for `sudo`. Everything
-  after that comes from brew.
-- If the machine has no zsh, brew installs it, and the script adds it to
-  `/etc/shells` so it can be the login shell.
-- Rex on Linux is the server only. There is no Linux desktop app yet.
+Run `dotfiles` again to get mise. It only installs what the machine does not
+have, so nothing is installed twice.

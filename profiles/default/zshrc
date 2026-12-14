@@ -1,6 +1,8 @@
-# Default profile: Homebrew, Zim (with autosuggestions), zoxide, fzf.
+# Default profile: mise, Zim (with autosuggestions), zoxide, fzf.
 
-# Homebrew lives in a different place on Apple Silicon, Intel Macs and Linux.
+# Homebrew, on a machine that has it. These dotfiles do not install it, but
+# they keep it on PATH. It lives in a different place on Apple Silicon, Intel
+# Macs and Linux.
 if [[ -z $HOMEBREW_PREFIX ]]; then
   for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
     if [[ -x $_brew ]]; then
@@ -22,9 +24,15 @@ fi
   [[ -x $zsh ]] && fpath+=(${(f)"$(unset FPATH; $zsh -fc 'print -l $fpath')"})
 }
 
-# Tools that come with their own installer usually land here.
+# mise lives here, and so do tools that come with their own installer.
 typeset -U path
 path=($HOME/.local/bin $path)
+
+# mise puts the tools it installed on PATH, and can switch a tool's version
+# per project.
+if (( $+commands[mise] )); then
+  eval "$(mise activate zsh)"
+fi
 
 # Shell basics.
 setopt HIST_IGNORE_ALL_DUPS   # keep one copy of a repeated command in history
@@ -36,8 +44,9 @@ ZIM_HOME=$HOME/.zim
 ZIM_CONFIG_FILE=$DOTFILES/profiles/default/zimrc
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets)
-# zimfw comes from Homebrew, or sits in ~/.zim on a machine without it.
-for _zimfw in $HOMEBREW_PREFIX/opt/zimfw/share/zimfw.zsh $ZIM_HOME/zimfw.zsh; do
+# zimfw sits in ~/.zim. Machines set up before the move to mise got it from
+# Homebrew, and keep working.
+for _zimfw in $ZIM_HOME/zimfw.zsh $HOMEBREW_PREFIX/opt/zimfw/share/zimfw.zsh; do
   if [[ -r $_zimfw ]]; then
     # Download missing modules, and rebuild init.zsh when zimrc changes.
     if [[ ! $ZIM_HOME/init.zsh -nt $ZIM_CONFIG_FILE ]]; then

@@ -3,10 +3,12 @@
 if [ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
   log "SDKMAN is already installed"
 else
-  # SDKMAN needs zip and unzip. macOS has both.
-  if is_linux; then
-    if ! has zip; then brew_install zip; fi
-    if ! has unzip; then brew_install unzip; fi
+  # SDKMAN needs zip and unzip. macOS has both, and mise does not carry them,
+  # so on Linux they come from the system package manager.
+  if ! has zip || ! has unzip; then
+    if ! can_sudo || ! sys_install zip unzip; then
+      die "SDKMAN needs zip and unzip. Ask an admin to install them, then run this again."
+    fi
   fi
   log "installing SDKMAN"
   # rcupdate=false stops the installer from editing ~/.zshrc. The zshrc file

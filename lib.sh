@@ -29,22 +29,39 @@ run_remote() {
   return "$status"
 }
 
-# ---------------------------------------------------------------- Homebrew
+# -------------------------------------------------------------------- mise
 
-# Put an existing Homebrew on PATH for this run.
-load_brew() {
-  local b
-  if has brew; then
+# mise installs tools into your home directory. It works the same on macOS
+# and Linux, and never needs sudo.
+ensure_mise() {
+  local shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
+  # mise itself lives in ~/.local/bin. Tools it installed are found through
+  # its shims folder.
+  export PATH="$shims:$HOME/.local/bin:$PATH"
+  export MISE_YES=1
+  if has mise; then
     return 0
   fi
-  for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
-    if [ -x "$b" ]; then
-      eval "$("$b" shellenv)"
-      return 0
-    fi
-  done
-  return 1
+  log "installing mise"
+  MISE_INSTALL_HELP=0 run_remote sh https://mise.run
+  if ! has mise; then
+    die "mise finished installing, but ~/.local/bin/mise is missing"
+  fi
 }
+
+# mise_tool <command> [tool]
+# Install a tool with mise, unless its command is already on this machine.
+# Give the tool name when it differs: mise_tool agy antigravity-cli
+mise_tool() {
+  local cmd=$1 tool=${2:-$1}
+  if has "$cmd"; then
+    return 0
+  fi
+  log "installing $tool with mise"
+  mise use --global "$tool"
+}
+
+# ------------------------------------------------------------- The system
 
 # True when this user can run sudo. Asks for the password at most once, and
 # remembers the answer for the rest of the run.
@@ -60,80 +77,19 @@ can_sudo() {
   [ "$CAN_SUDO" = yes ]
 }
 
-# True when this run installs through Homebrew. False on a Linux machine
-# where you have no sudo (a shared server, say), or with DOTFILES_NO_BREW=1.
-# There, profiles install into your home directory, or stop with a message.
-have_brew() { [ "${USE_BREW:-yes}" = yes ]; }
-
-# Install Homebrew when it is missing.
-ensure_brew() {
-  export USE_BREW=yes
-  if [ -n "${DOTFILES_NO_BREW:-}" ]; then
-    USE_BREW=no
-    log "DOTFILES_NO_BREW is set, so installing into your home directory"
-    return 0
-  fi
-  if load_brew; then
-    return 0
-  fi
-  # Homebrew on Linux lives in /home/linuxbrew, which only sudo can create.
-  if is_linux && ! can_sudo; then
-    USE_BREW=no
-    warn "you have no sudo here, so Homebrew cannot be installed. Installing into your home directory instead."
-    return 0
-  fi
-  log "installing Homebrew"
-  if is_linux; then
-    linux_prereqs
-  fi
-  run_remote /bin/bash https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
-  if ! load_brew; then
-    die "Homebrew finished installing, but brew is not in any of the usual places"
-  fi
-}
-
-# Homebrew on Linux needs a compiler, git and curl from the system package
-# manager. This is the only step that does not go through brew.
-linux_prereqs() {
-  local pkgs
-  if has gcc && has git && has curl && has file; then
-    return 0
-  fi
-  log "installing the build tools Homebrew needs (asks for sudo)"
+# sys_install zsh
+# Install with the system package manager, for the few things mise does not
+# have. Linux only, and needs sudo. Fails when it does not know the manager.
+sys_install() {
   if has apt-get; then
-    sudo apt-get update
-    sudo apt-get install -y build-essential procps curl file git
+    sudo apt-get update -qq && sudo apt-get install -y "$@"
   elif has dnf; then
-    pkgs="gcc gcc-c++ make procps-ng file git"
-    # Some images ship curl-minimal, which conflicts with the curl package.
-    has curl || pkgs="$pkgs curl"
-    # shellcheck disable=SC2086
-    sudo dnf install -y $pkgs
+    sudo dnf install -y "$@"
   elif has pacman; then
-    sudo pacman -S --needed --noconfirm base-devel procps-ng curl file git
+    sudo pacman -S --needed --noconfirm "$@"
   else
-    die "install gcc, git, curl and file with your package manager, then run this again"
+    return 1
   fi
-}
-
-# brew_install fzf zoxide       install the formulae that are missing
-# brew_cask claude-code codex   same, for casks
-brew_install() { _brew_each --formula "$@"; }
-brew_cask() { _brew_each --cask "$@"; }
-
-_brew_each() {
-  local kind=$1 pkg
-  shift
-  if ! have_brew; then
-    die "$* comes from Homebrew, which this machine does not have. Ask an admin to install it, or install it yourself under ~/.local."
-  fi
-  for pkg in "$@"; do
-    if brew list "$kind" "$pkg" >/dev/null 2>&1; then
-      continue
-    fi
-    log "brew install $kind $pkg"
-    brew install "$kind" "$pkg"
-  done
 }
 
 # ---------------------------------------------------------------- Profiles

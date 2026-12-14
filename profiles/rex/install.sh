@@ -1,6 +1,6 @@
 # desc: Rex terminal multiplexer, with its server running
 #
-# Rex is not in Homebrew, so this profile uses Superlogical's own downloads:
+# mise does not have Rex, so this profile uses Superlogical's own downloads:
 # the app on macOS, the server package on Linux.
 
 # macOS: the app, from the same feed the app uses to update itself.
