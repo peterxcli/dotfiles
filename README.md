@@ -29,9 +29,25 @@ Running a profile again is safe. It skips what is already installed.
 | Profile   | What you get |
 |-----------|--------------|
 | `default` | zsh as the login shell, [Zim](https://zimfw.sh) with autosuggestions, zoxide with `cd` pointing at `z`, fzf |
-| `ai`      | Claude Code (`claude`), Antigravity (`agy`), Codex (`codex`) |
+| `ai`      | Claude Code (`claude`), Antigravity (`agy`), Codex (`codex`), each starting in its auto mode |
 | `sdkman`  | [SDKMAN](https://sdkman.io) for Java and other JVM tools |
 | `rex`     | [Rex](https://www.superlogical.com/rex), with its server running |
+
+### AI tools start in auto mode
+
+The `ai` profile makes each tool's "approve for me" mode the default. A
+reviewer approves routine actions for you and still stops on risky ones. It is
+not the "skip all permissions" switch.
+
+| Tool | Setting | File |
+|---|---|---|
+| Claude Code | `permissions.defaultMode` is `"auto"` | `~/.claude/settings.json` |
+| Antigravity | `agentMode` is `"auto"` | `~/.gemini/antigravity-cli/settings.json` |
+| Codex | `approvals_reviewer` is `"auto_review"` | `~/.codex/config.toml` |
+
+A mode you already picked on a machine is left alone. To approve by hand again,
+change the value in the file: `"default"` for Claude Code, `""` for Antigravity,
+`"user"` for Codex.
 
 ## How it fits together
 
