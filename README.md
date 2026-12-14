@@ -169,6 +169,9 @@ Tools install the same way everywhere, so a shared server where you cannot run
 
 Other notes:
 
+- Ubuntu's system zshrc sets up completion on its own, and Zim then warns in
+  every new terminal. The script adds `skip_global_compinit=1` to `~/.zshenv`
+  to stop that.
 - The `sdkman` profile needs `zip` and `unzip`. Without sudo, it stops with a
   message when they are missing.
 - Rex on Linux is the server only. Without sudo, `rex` goes to `~/.local/bin`.

@@ -88,6 +88,25 @@ EOF
   log "wrote $rc"
 }
 
+# Ubuntu's system zshrc sets up completion before ~/.zshrc runs. Zim then has to
+# do it again, and prints a warning in every new terminal. The system file
+# leaves completion alone when ~/.zshenv sets this variable.
+skip_system_compinit() {
+  local env="$HOME/.zshenv"
+  if ! grep -qs skip_global_compinit /etc/zsh/zshrc; then
+    return 0
+  fi
+  if grep -qs skip_global_compinit "$env"; then
+    return 0
+  fi
+  cat >>"$env" <<'EOF'
+
+# Added by dotfiles: Zim sets up completion, so the system zshrc should not.
+skip_global_compinit=1
+EOF
+  log "turned off the system zshrc's completion setup, in ~/.zshenv"
+}
+
 # zsh is the one thing mise does not have. Use the system's when there is one.
 # Otherwise, with sudo, take it from the system package manager. Without sudo,
 # take a prebuilt zsh that needs nothing from the system, in ~/.local.
@@ -123,6 +142,7 @@ fi
 
 set_login_shell "$zsh_path"
 install_zshrc
+skip_system_compinit
 
 # Start zsh once, so Zim downloads its modules now and not in your next terminal.
 log "setting up Zim modules"
