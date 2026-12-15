@@ -21,6 +21,11 @@ set_login_shell() {
   case "$(login_shell)" in
     */zsh) return 0 ;;
   esac
+  # An earlier run could not change the login shell, and made bash hand over
+  # to zsh. `mise bootstrap` runs this script every time, so do not ask again.
+  if grep -qsF 'DOTFILES_IN_ZSH' "$HOME/.bashrc"; then
+    return 0
+  fi
   if can_sudo; then
     log "making zsh the login shell"
     if ! grep -qxF "$zsh_path" /etc/shells; then
