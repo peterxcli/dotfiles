@@ -1,5 +1,7 @@
 # This repo is public. Keep machine-specific files and secrets out of it.
 *.local
+# mise keeps this machine's own choices in these, such as which profiles are on.
+*.local.toml
 .env
 .env.*
 *.pem

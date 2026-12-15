@@ -1,0 +1,5 @@
+# A reviewer agent answers approval prompts, and commands run in the
+# workspace-write sandbox. To approve by hand, set approvals_reviewer = "user".
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+default_permissions = ":workspace"

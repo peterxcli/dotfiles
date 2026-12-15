@@ -1,0 +1,13 @@
+# The sdkman profile: SDKMAN, to install and switch Java and other JVM tools.
+#
+# Turn it on with: mise -E sdkman bootstrap --save-env
+
+# SDKMAN's installer needs bash 4 or newer, and macOS ships 3.2. mise installs
+# a current bash itself, into the Homebrew prefix. Homebrew is not needed.
+[bootstrap.packages]
+"brew:bash" = { os = "macos" }
+
+# SDKMAN has its own installer, so a script runs it.
+[bootstrap.hooks.final]
+description = "SDKMAN"
+run = 'bash "{{ mise_config_dir }}/profiles/sdkman/install.sh"'

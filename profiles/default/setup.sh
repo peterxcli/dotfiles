@@ -1,4 +1,11 @@
-# desc: zsh as the login shell, Zim with autosuggestions, zoxide, fzf
+#!/usr/bin/env bash
+# The default profile's script. `mise bootstrap` runs it, from config.toml.
+#
+# It does what mise cannot declare: get zsh on a machine that has none, make it
+# the login shell (or start it from bash where chsh is not allowed), and set up
+# Zim. Running it again is safe.
+set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)/lib.sh"
 
 # The shell this user logs in with, as the system has it on record.
 login_shell() {
@@ -65,51 +72,9 @@ find_zsh() {
   return 1
 }
 
-# ~/.zshrc stays a normal file on this machine, with one line that loads this
-# repo. Whatever other installers (or you) add to it never reaches git.
-install_zshrc() {
-  local rc="$HOME/.zshrc" backup
-  local line="source \"$DOTFILES/zshrc\""
-  if [ -f "$rc" ] && grep -qF "$line" "$rc"; then
-    return 0
-  fi
-  if [ -e "$rc" ] || [ -L "$rc" ]; then
-    backup="$rc.backup.$(date +%Y%m%d-%H%M%S)"
-    mv "$rc" "$backup"
-    warn "moved your old ~/.zshrc to $backup. Copy back anything you still need."
-  fi
-  cat >"$rc" <<EOF
-# Shared config, from the dotfiles repo.
-$line
-
-# Settings for this machine only go below. This file is not in git, so it is
-# the right place for secrets and work-only config.
-EOF
-  log "wrote $rc"
-}
-
-# Ubuntu's system zshrc sets up completion before ~/.zshrc runs. Zim then has to
-# do it again, and prints a warning in every new terminal. The system file
-# leaves completion alone when ~/.zshenv sets this variable.
-skip_system_compinit() {
-  local env="$HOME/.zshenv"
-  if ! grep -qs skip_global_compinit /etc/zsh/zshrc; then
-    return 0
-  fi
-  if grep -qs skip_global_compinit "$env"; then
-    return 0
-  fi
-  cat >>"$env" <<'EOF'
-
-# Added by dotfiles: Zim sets up completion, so the system zshrc should not.
-skip_global_compinit=1
-EOF
-  log "turned off the system zshrc's completion setup, in ~/.zshenv"
-}
-
-# zsh is the one thing mise does not have. Use the system's when there is one.
-# Otherwise, with sudo, take it from the system package manager. Without sudo,
-# take a prebuilt zsh that needs nothing from the system, in ~/.local.
+# Use the system's zsh when there is one. Otherwise, with sudo, take it from
+# the system package manager. Without sudo, take a prebuilt zsh that needs
+# nothing from the system, in ~/.local.
 zsh_path="$(find_zsh)" || true
 if [ -z "$zsh_path" ] && can_sudo; then
   log "installing zsh with the system package manager"
@@ -133,16 +98,7 @@ if [ ! -s "$HOME/.zim/zimfw.zsh" ]; then
     -o "$HOME/.zim/zimfw.zsh"
 fi
 
-mise_tool zoxide
-# The shell config needs `fzf --zsh`, which older system packages lack.
-if ! fzf --zsh >/dev/null 2>&1; then
-  log "installing fzf with mise"
-  mise use --global fzf
-fi
-
 set_login_shell "$zsh_path"
-install_zshrc
-skip_system_compinit
 
 # Start zsh once, so Zim downloads its modules now and not in your next terminal.
 log "setting up Zim modules"

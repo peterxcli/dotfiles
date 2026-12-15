@@ -1,0 +1,26 @@
+# The default profile. Every machine gets it:
+#   zsh as the login shell, Zim with autosuggestions, zoxide, fzf.
+#
+# Apply it with: mise bootstrap
+
+# `mise bootstrap --adopt` and the file edits below need a recent mise.
+min_version = "2026.12.0"
+
+[tools]
+fzf = "latest"
+zoxide = "latest"
+
+[dotfiles]
+# ~/.zshrc stays a normal file on each machine. mise owns only the lines
+# between its markers, so anything else you put there never reaches git.
+"~/.zshrc/dotfiles" = { block = 'source "$HOME/.config/mise/zshrc"' }
+# Ubuntu's system zshrc sets up completion before ~/.zshrc runs. Zim then does
+# it again and warns in every new terminal. This turns the system one off, and
+# does nothing on other systems.
+"~/.zshenv/compinit" = { line = "skip_global_compinit=1" }
+
+# What mise cannot declare: zsh on a machine that has none, the login shell
+# where chsh is not allowed, and Zim.
+[bootstrap.hooks.post-tools]
+description = "zsh, the login shell and Zim"
+run = 'bash "{{ mise_config_dir }}/profiles/default/setup.sh"'

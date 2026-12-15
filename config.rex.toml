@@ -1,0 +1,8 @@
+# The rex profile: the Rex terminal multiplexer, with its server running.
+#
+# Turn it on with: mise -E rex bootstrap --save-env
+
+# mise does not have Rex, so a script gets it from Superlogical.
+[bootstrap.hooks.final]
+description = "Rex"
+run = 'bash "{{ mise_config_dir }}/profiles/rex/install.sh"'

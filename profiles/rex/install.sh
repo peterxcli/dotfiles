@@ -1,7 +1,10 @@
-# desc: Rex terminal multiplexer, with its server running
+#!/usr/bin/env bash
+# The rex profile's script. `mise bootstrap` runs it, from config.rex.toml.
 #
-# mise does not have Rex, so this profile uses Superlogical's own downloads:
-# the app on macOS, the server package on Linux.
+# mise does not have Rex, so this uses Superlogical's own downloads: the app on
+# macOS, the server package on Linux. Running it again is safe.
+set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)/lib.sh"
 
 # macOS: the app, from the same feed the app uses to update itself.
 install_rex_mac() {

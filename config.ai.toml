@@ -1,0 +1,17 @@
+# The ai profile: Claude Code (claude), Antigravity (agy) and Codex (codex),
+# each starting in its auto mode.
+#
+# Turn it on with: mise -E ai bootstrap --save-env
+
+[tools]
+antigravity-cli = "latest"
+claude = "latest"
+codex = "latest"
+
+# Each tool's "approve for me" mode, as the default. `merge = "missing"` only
+# fills in a key the file does not have yet, so a mode you picked on a machine
+# stays, and so does everything else the tool keeps in the file.
+[dotfiles]
+"~/.claude/settings.json/auto-mode" = { source = "profiles/ai/claude.json", merge = "missing", permissions = "0600" }
+"~/.gemini/antigravity-cli/settings.json/auto-mode" = { source = "profiles/ai/antigravity.json", merge = "missing", permissions = "0600" }
+"~/.codex/config.toml/auto-mode" = { source = "profiles/ai/codex.toml", merge = "missing", permissions = "0600" }
